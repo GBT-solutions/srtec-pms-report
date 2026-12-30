@@ -8,7 +8,7 @@ import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 
 const VehicleInfo = () => {
-    const { user, rowsPerPageMap, setRowsPerPage } = useContext(Context);
+    const { user, rowsPerPageMap, setRowsPerPage, activeAgencyId, showAgencyColumn } = useContext(Context);
     const rowsPerPage = rowsPerPageMap["VehicleInfo"] || 10;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -55,7 +55,7 @@ const VehicleInfo = () => {
                 ...filters,
                 page: currentPage,
                 limit: rowsPerPage,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 entryChecked:
                     filters.paymentType === "manual open"
                         ? true
@@ -85,13 +85,14 @@ const VehicleInfo = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [filters, currentPage, user?.Agency_ID, sortConfig, rowsPerPage]);
+    }, [filters, currentPage, activeAgencyId, sortConfig, rowsPerPage]);
 
     useEffect(() => {
         fetchTransactions();
     }, [fetchTransactions]);
 
     const columns = [
+        ...(showAgencyColumn ? [{ key: "Agency_ID", header: "AGENCY ID" }] : []),
         { key: "SrNo", header: "SR.", isShortable: false },
         { key: "Transaction_ID", header: "TICKET NO.", isShortable: false },
         { key: "Transaction_Type", header: "TRANS. TYPE", isShortable: false },
@@ -167,7 +168,7 @@ const VehicleInfo = () => {
         try {
             const params = {
                 ...filters,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 entryChecked:
                     filters.paymentType === "manual open"
                         ? true
@@ -206,7 +207,7 @@ const VehicleInfo = () => {
         try {
             const params = {
                 ...filters,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 entryChecked:
                     filters.paymentType === "manual open"
                         ? true

@@ -7,7 +7,7 @@ import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 
 const ComputerStatus = () => {
-    const { user, rowsPerPageMap, setRowsPerPage } = useContext(Context);
+    const { user, rowsPerPageMap, setRowsPerPage, activeAgencyId, showAgencyColumn } = useContext(Context);
     const rowsPerPage = rowsPerPageMap["ComputerStatus"] || 10;
     const [currentPage, setCurrentPage] = useState(1);
     const [data, setData] = useState([]);
@@ -22,7 +22,7 @@ const ComputerStatus = () => {
             const params = {
                 page: currentPage,
                 limit: rowsPerPage,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
             };
@@ -38,13 +38,14 @@ const ComputerStatus = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [currentPage, user?.Agency_ID, rowsPerPage, sortConfig]);
+    }, [currentPage, activeAgencyId, rowsPerPage, sortConfig]);
 
     useEffect(() => {
         fetchComputerStatus();
     }, [fetchComputerStatus]);
 
     const columns = [
+        ...(showAgencyColumn ? [{ key: "Agency_ID", header: "AGENCY ID" }] : []),
         { key: "SrNo", header: "SR.", isShortable: false },
         { key: "Status_DTM", header: "STATUS DATE/TIME", isShortable: true },
         { key: "User_Name", header: "USER", isShortable: false },
@@ -83,7 +84,7 @@ const ComputerStatus = () => {
         setLoading((prev) => ({ ...prev, print: true }));
         try {
             const params = {
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),
@@ -107,7 +108,7 @@ const ComputerStatus = () => {
         setLoading((prev) => ({ ...prev, excel: true }));
         try {
             const params = {
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),

@@ -1,21 +1,85 @@
+function detectImageMimeType(bytes, fallback = "image/png") {
+    if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+        return "image/jpeg";
+    }
+    if (
+        bytes.length >= 4 &&
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47
+    ) {
+        return "image/png";
+    }
+    if (
+        bytes.length >= 3 &&
+        bytes[0] === 0x47 &&
+        bytes[1] === 0x49 &&
+        bytes[2] === 0x46
+    ) {
+        return "image/gif";
+    }
+    if (
+        bytes.length >= 12 &&
+        bytes[0] === 0x52 &&
+        bytes[1] === 0x49 &&
+        bytes[2] === 0x46 &&
+        bytes[3] === 0x46 &&
+        bytes[8] === 0x57 &&
+        bytes[9] === 0x45 &&
+        bytes[10] === 0x42 &&
+        bytes[11] === 0x50
+    ) {
+        return "image/webp";
+    }
+    if (bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d) {
+        return "image/bmp";
+    }
+    return fallback;
+}
+
 export function bufferToBase64Image(buffer, mimeType = "image/png") {
     if (!buffer) return null;
 
-    let binary = "";
-    const bytes =
-        buffer instanceof Uint8Array
-            ? buffer
-            : new Uint8Array(buffer.data || buffer);
+    if (typeof buffer === "string") {
+        const trimmed = buffer.trim();
+        if (!trimmed) return null;
+        return trimmed.startsWith("data:")
+            ? trimmed
+            : `data:${mimeType};base64,${trimmed}`;
+    }
+
+    let bytes;
+    if (buffer instanceof Uint8Array) {
+        bytes = buffer;
+    } else if (Array.isArray(buffer)) {
+        bytes = new Uint8Array(buffer);
+    } else if (Array.isArray(buffer.data)) {
+        bytes = new Uint8Array(buffer.data);
+    } else if (typeof buffer === "object") {
+        const values = Object.values(buffer);
+        bytes =
+            values.length > 0 && values.every((v) => typeof v === "number")
+                ? new Uint8Array(values)
+                : new Uint8Array(0);
+    } else {
+        return null;
+    }
 
     const len = bytes.length;
+    if (len === 0) return null;
 
-    for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(bytes[i]);
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let i = 0; i < len; i += chunkSize) {
+        const sub = bytes.subarray(i, Math.min(i + chunkSize, len));
+        binary += String.fromCharCode(...sub);
     }
 
     const base64 = btoa(binary);
+    const resolvedMime = detectImageMimeType(bytes, mimeType);
 
-    return `data:${mimeType};base64,${base64}`;
+    return `data:${resolvedMime};base64,${base64}`;
 }
 
 export function formatTimestamp(timestamp) {
@@ -29,6 +93,40 @@ export function formatTimestamp(timestamp) {
     const ss = d.getUTCSeconds().toString().padStart(2, "0");
 
     return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
+
+export function formatTimeUTC(timestamp) {
+    if (!timestamp) return "--";
+    const d = new Date(timestamp);
+    if (isNaN(d.getTime())) return "--";
+    const hh = d.getUTCHours().toString().padStart(2, "0");
+    const min = d.getUTCMinutes().toString().padStart(2, "0");
+    const ss = d.getUTCSeconds().toString().padStart(2, "0");
+    return `${hh}:${min}:${ss}`;
+}
+
+export function formatDateMMM(timestamp) {
+    if (!timestamp) return "--";
+    const d = new Date(timestamp);
+    if (isNaN(d.getTime())) return "--";
+    const dd = d.getUTCDate().toString().padStart(2, "0");
+    const monthNames = [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Apr",
+        "May",
+        "Jun",
+        "Jul",
+        "Aug",
+        "Sep",
+        "Oct",
+        "Nov",
+        "Dec",
+    ];
+    const mmm = monthNames[d.getUTCMonth()];
+    const yyyy = d.getUTCFullYear();
+    return `${dd} ${mmm} ${yyyy}`;
 }
 
 export function subtractTime(sqlDate, timeToSubtract) {

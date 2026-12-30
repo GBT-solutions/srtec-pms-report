@@ -50,6 +50,9 @@ const Login = () => {
         setUsers,
         setVehicles,
         setAgency,
+        setAgencies,
+        setComputers,
+        setSelectedAgencyId,
         loading,
         machineID,
         getMachineID,
@@ -121,18 +124,25 @@ const Login = () => {
                 const vehicles = data.vehicles.sort(
                     (a, b) => a.Vehicle_Order_Index - b.Vehicle_Order_Index
                 );
-                setGates(data.gates);
-                setUsers(data.users);
+                setGates(data.gates || []);
+                setComputers(data.computers || []);
+                setUsers(data.users || []);
                 setVehicles(vehicles);
                 setAgency(data.agency);
+                setAgencies(data.agencies || []);
+                if (Number(data.User_Type) === 7) {
+                    setSelectedAgencyId("all");
+                }
 
                 const token = data.token;
                 const agency = data.agency;
                 delete data.token;
                 delete data.gates;
+                delete data.computers;
                 delete data.users;
                 delete data.vehicles;
                 delete data.agency;
+                delete data.agencies;
 
                 localStorage.setItem("user", JSON.stringify(data));
                 localStorage.setItem("token", token);

@@ -3,6 +3,7 @@ import { poolPromise } from "../utils/dbConnect";
 import asyncHandler from "../utils/asyncHandler";
 import ApiErrorResponse from "../utils/ApiErrorResponse";
 import helperFunctions from "../utils/helperFunctions";
+import { resolveAgencyFilter } from "../utils/agencyScope";
 import ExcelJS from "exceljs";
 
 // Helper to style a single cell
@@ -255,12 +256,15 @@ export const generateTransactionExcel = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
             FROM Master_Agency 
             WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-        `);
+        `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Transactions Data
@@ -288,10 +292,10 @@ export const generateTransactionExcel = asyncHandler(
             LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
             LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
             LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-            WHERE a.Agency_ID = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
         `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -670,12 +674,15 @@ const generateInfoExcelGeneric = async (
         typeof visibleColumns === "string" ? visibleColumns.split(",") : null;
     const pool = await poolPromise;
 
-    const agencyResult = await pool.request().input("agencyId", agencyId)
-        .query(`
+    const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+    const agencyResult = effectiveAgencyId !== null
+        ? await pool.request().input("agencyId", effectiveAgencyId)
+            .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
             FROM Master_Agency 
             WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-        `);
+        `)
+        : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
     const agency = agencyResult.recordset[0] || {};
 
     const request = pool.request();
@@ -700,11 +707,11 @@ const generateInfoExcelGeneric = async (
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
         ${isPending ? "AND a.Direction = 0 AND a.Vehicle_No != '--' AND b.IsActive = 1" : ""}
     `;
 
-    request.input("agencyId", agencyId);
+    if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
     if (isEntry && isExit) {
         if (entryFromDate) {
@@ -1063,21 +1070,24 @@ export const generateGateWiseCollectionExcel = asyncHandler(
 
         const pool = await poolPromise;
 
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
                 SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
                 FROM Master_Agency 
                 WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-            `);
+            `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         const request = pool.request();
         let filterClause = `
-            WHERE a.Agency_ID = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
             AND a.Exit_Gate_DTM IS NOT NULL
         `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -1793,23 +1803,26 @@ export const generateManualOpenExcel = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
                 SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
                 FROM Master_Agency 
                 WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-            `);
+            `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Transactions Data
         const request = pool.request();
         let filterClause = `
-            WHERE a.Agency_ID = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
               AND a.Vehicle_No = '--'
               AND a.Transaction_Type = 'manual open'
         `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry) {
             filterClause += ` AND a.Direction = 0 AND a.Exit_Gate_DTM IS NULL`;
@@ -2073,17 +2086,20 @@ export const generateComputerUserExcel = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
             FROM Master_Agency 
             WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-        `);
+        `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         let query = `
             SELECT 
@@ -2105,7 +2121,7 @@ export const generateComputerUserExcel = asyncHandler(
             FROM [Data_Login_Computer] lg
             INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
             LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-            WHERE lg.Agency_ID = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "lg.Agency_ID = @agencyId" : "1 = 1"}
         `;
 
         if (transactionType === "entry-only") {
@@ -2324,17 +2340,20 @@ export const generateComputerStatusExcel = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
             FROM Master_Agency 
             WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-        `);
+        `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         let query = `
             SELECT 
@@ -2354,7 +2373,7 @@ export const generateComputerStatusExcel = asyncHandler(
             INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
             INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
             INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-            WHERE ds.[Agency_ID] = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "ds.[Agency_ID] = @agencyId" : "1 = 1"}
             AND mu.[Agency_ID] = @agencyId
         `;
 
@@ -2523,17 +2542,20 @@ export const generateGateStatusExcel = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult = effectiveAgencyId !== null
+            ? await pool.request().input("agencyId", effectiveAgencyId)
+                .query(`
                 SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website
                 FROM Master_Agency 
                 WHERE SrNo = @agencyId OR Agency_ID = @agencyId
-            `);
+            `)
+            : { recordset: [{ Agency_Name: "All Agencies", Agency_Address: "", Agency_Phone_No: "", Agency_Email: "", Agency_Website: "" }] };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         let query = `
             SELECT 
@@ -2559,7 +2581,7 @@ export const generateGateStatusExcel = asyncHandler(
             LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
             LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
             LEFT JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-            WHERE mg.[Agency_ID] = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "mg.[Agency_ID] = @agencyId" : "1 = 1"}
         `;
 
         const sortableColumns: { [key: string]: string } = {

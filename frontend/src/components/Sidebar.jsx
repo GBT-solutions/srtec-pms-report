@@ -16,6 +16,9 @@ import {
     Activity,
     ShieldCheck,
     X,
+    ClipboardList,
+    Building2,
+    Users,
 } from "lucide-react";
 import { LuDoorOpen } from "react-icons/lu";
 import { useLocation, useNavigate } from "react-router";
@@ -35,6 +38,38 @@ import { getDateDifferenceInDays } from "../utils/helperFunctions";
 
 const menuItems = [
     { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+    {
+        icon: ClipboardList,
+        label: "Registation",
+        path: "/registration",
+        subItems: [
+            {
+                label: "Agency",
+                path: "/registration/agency",
+                icon: Building2,
+            },
+            {
+                label: "Computer",
+                path: "/registration/computer",
+                icon: Monitor,
+            },
+            {
+                label: "Gate",
+                path: "/registration/gate",
+                icon: LuDoorOpen,
+            },
+            {
+                label: "Vehicle",
+                path: "/registration/vehicle",
+                icon: Car,
+            },
+            {
+                label: "User",
+                path: "/registration/user",
+                icon: Users,
+            },
+        ],
+    },
     {
         icon: FileText,
         label: "Reports",

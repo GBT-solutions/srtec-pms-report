@@ -7,13 +7,19 @@
         "dev": "nodemon --watch src --ext ts --exec tsx src/index.ts",
         "build": "tsc",
         "webpack-build": "webpack --mode production",
-        "start": "node out/index.js"
+        "start": "node out/index.js",
+        "prisma:generate:mssql": "node scripts/prisma-cli.js --db=mssql generate",
+        "prisma:generate:mysql": "node scripts/prisma-cli.js --db=mysql generate",
+        "prisma:generate": "npm run prisma:generate:mssql && npm run prisma:generate:mysql",
+        "prisma:pull:mssql": "node scripts/prisma-cli.js --db=mssql db pull",
+        "prisma:pull:mysql": "node scripts/prisma-cli.js --db=mysql db pull"
     },
     "keywords": [],
     "author": "",
     "license": "ISC",
     "type": "commonjs",
     "dependencies": {
+        "@prisma/client": "^6.19.3",
         "cookie-parser": "^1.4.7",
         "cors": "^2.8.6",
         "dotenv": "^17.4.2",
@@ -24,7 +30,7 @@
         "helmet": "^8.2.0",
         "hpp": "^0.2.3",
         "jsonwebtoken": "^9.0.3",
-        "mssql": "^12.3.1",
+        "prisma": "^6.19.3",
         "puppeteer": "^24.42.0"
     },
     "devDependencies": {
@@ -32,7 +38,6 @@
         "@types/express": "^5.0.6",
         "@types/hpp": "^0.2.7",
         "@types/jsonwebtoken": "^9.0.10",
-        "@types/mssql": "^12.3.0",
         "@types/node": "^25.6.0",
         "ts-loader": "^9.5.7",
         "ts-node": "^10.9.2",

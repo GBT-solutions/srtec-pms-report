@@ -3,6 +3,7 @@ import { poolPromise } from "../utils/dbConnect";
 import ApiResponse from "../utils/ApiResponse";
 import asyncHandler from "../utils/asyncHandler";
 import helperFunctions from "../utils/helperFunctions";
+import { resolveAgencyFilter, agencyCondition } from "../utils/agencyScope";
 
 const getTransactionReport = asyncHandler(
     async (req: Request, res: Response) => {
@@ -46,6 +47,9 @@ const getTransactionReport = asyncHandler(
         const pool = await poolPromise;
 
         const request = pool.request();
+
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyClause = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
 
         let query = `
             SELECT 
@@ -92,7 +96,7 @@ const getTransactionReport = asyncHandler(
             LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
             LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
             LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-            WHERE a.Agency_ID = @agencyId
+            WHERE 1 = 1${agencyClause}
             AND a.[Vehicle_No] != '--'
         `;
 
@@ -101,10 +105,10 @@ const getTransactionReport = asyncHandler(
             FROM [Data_Transaction] a
             LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
             LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-            WHERE a.Agency_ID = @agencyId
+            WHERE 1 = 1${agencyClause}
             `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -218,7 +222,7 @@ const getTransactionReport = asyncHandler(
         request.input("limit", limitNum);
 
         const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
         if (isEntry && isExit) {
             if (entryFromDate)
                 countRequest.input("entryFromDate", entryFromDate);
@@ -298,6 +302,9 @@ const getVehicleInfoReport = asyncHandler(
         const pool = await poolPromise;
         const request = pool.request();
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyClause = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
+
         let query = `
         SELECT 
             a.[SrNo],
@@ -343,7 +350,7 @@ const getVehicleInfoReport = asyncHandler(
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClause}
             AND a.Direction = 0
             AND a.Vehicle_No != '--'
             AND b.IsActive = 1
@@ -355,13 +362,13 @@ const getVehicleInfoReport = asyncHandler(
         INNER JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClause}
             AND a.Direction = 0
             AND a.Vehicle_No != '--'
             AND b.IsActive = 1
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry) {
             if (entryFromDate) {
@@ -427,7 +434,7 @@ const getVehicleInfoReport = asyncHandler(
         request.input("limit", limitNum);
 
         const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
         if (isEntry) {
             if (entryFromDate)
                 countRequest.input("entryFromDate", entryFromDate);
@@ -509,12 +516,15 @@ const getGateWiseCollectionReport = asyncHandler(
         const limitNum = parseInt(limit as string, 10) || 5;
         const offset = (pageNum - 1) * limitNum;
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyClause = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
+
         let filterClause = `
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClause}
         AND a.Exit_Gate_DTM IS NOT NULL
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -634,7 +644,7 @@ const getGateWiseCollectionReport = asyncHandler(
 
         // 3. Get transactions for the targeted dates
         const dataRequest = pool.request();
-        dataRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) dataRequest.input("agencyId", effectiveAgencyId);
         if (isEntry && isExit) {
             if (entryFromDate)
                 dataRequest.input("entryFromDate", entryFromDate);
@@ -752,12 +762,15 @@ const getGateWiseSummaryReport = asyncHandler(
         const limitNum = parseInt(limit as string, 10) || 5;
         const offset = (pageNum - 1) * limitNum;
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyClause = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
+
         let filterClause = `
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClause}
         AND a.Exit_Gate_DTM IS NOT NULL
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -877,7 +890,7 @@ const getGateWiseSummaryReport = asyncHandler(
 
         // 3. Get transactions for the targeted dates
         const dataRequest = pool.request();
-        dataRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) dataRequest.input("agencyId", effectiveAgencyId);
         if (isEntry && isExit) {
             if (entryFromDate)
                 dataRequest.input("entryFromDate", entryFromDate);
@@ -964,6 +977,10 @@ const getComputerStatusReport = asyncHandler(
         const pool = await poolPromise;
         const request = pool.request();
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const dsAgencyClause = agencyCondition("ds.[Agency_ID]", effectiveAgencyId, { prefix: "AND" });
+        const muAgencyClause = agencyCondition("mu.[Agency_ID]", effectiveAgencyId, { prefix: "AND" });
+
         let query = `
         SELECT 
             ds.[SrNo],
@@ -982,8 +999,7 @@ const getComputerStatusReport = asyncHandler(
         INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
         INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
         INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE ds.[Agency_ID] = @agencyId
-        AND mu.[Agency_ID] = @agencyId
+        WHERE 1 = 1${dsAgencyClause}${muAgencyClause}
     `;
 
         let countQuery = `
@@ -992,11 +1008,10 @@ const getComputerStatusReport = asyncHandler(
         INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
         INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
         INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE ds.[Agency_ID] = @agencyId
-        AND mu.[Agency_ID] = @agencyId
+        WHERE 1 = 1${dsAgencyClause}${muAgencyClause}
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         const pageNum = parseInt(page as string, 10) || 1;
         const limitNum = parseInt(limit as string, 10) || 10;
@@ -1023,7 +1038,7 @@ const getComputerStatusReport = asyncHandler(
         request.input("limit", limitNum);
 
         const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
 
         const [dataResult, countResult] = await Promise.all([
             request.query(query),
@@ -1062,11 +1077,14 @@ const getGateStatusReport = asyncHandler(
         const pool = await poolPromise;
         const request = pool.request();
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const mgAgencyWhere = agencyCondition("mg.[Agency_ID]", effectiveAgencyId, { prefix: "WHERE" });
+
         let query = `
         SELECT 
             dsg.[SrNo],
             dsg.[Status_DTM],
-            dsg.[Agency_ID],
+            mg.[Agency_ID],
             dsg.[User_ID],
             dsg.[Gate_ID],
             dsg.[Gate_App_Version],
@@ -1083,17 +1101,17 @@ const getGateStatusReport = asyncHandler(
         FROM [Master_Gate] mg
         LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
         LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
-        WHERE mg.[Agency_ID] = @agencyId
+        ${mgAgencyWhere}
     `;
 
         let countQuery = `
         SELECT COUNT(*) as total
         FROM [Master_Gate] mg
         LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
-        WHERE mg.[Agency_ID] = @agencyId
+        ${mgAgencyWhere}
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         const pageNum = parseInt(page as string, 10) || 1;
         const limitNum = parseInt(limit as string, 10) || 10;
@@ -1122,7 +1140,7 @@ const getGateStatusReport = asyncHandler(
         request.input("limit", limitNum);
 
         const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
 
         const [dataResult, countResult] = await Promise.all([
             request.query(query),
@@ -1168,6 +1186,9 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     const pool = await poolPromise;
     const request = pool.request();
 
+    const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+    const lgAgencyWhere = agencyCondition("lg.Agency_ID", effectiveAgencyId, { prefix: "WHERE" });
+
     let query = `
         SELECT 
             lg.[SrNo],
@@ -1187,7 +1208,7 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
         FROM [Data_Login_Gate] lg
         INNER JOIN [Master_Gate] g ON lg.Gate_ID = g.Gate_ID AND lg.Agency_ID = g.Agency_ID
         LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-        WHERE lg.Agency_ID = @agencyId
+        ${lgAgencyWhere}
     `;
 
     let countQuery = `
@@ -1195,10 +1216,10 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
         FROM [Data_Login_Gate] lg
         INNER JOIN [Master_Gate] g ON lg.Gate_ID = g.Gate_ID AND lg.Agency_ID = g.Agency_ID
         LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-        WHERE lg.Agency_ID = @agencyId
+        ${lgAgencyWhere}
     `;
 
-    request.input("agencyId", agencyId);
+    if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
     if (transactionType === "entry-only") {
         if (fromDate) {
@@ -1288,7 +1309,7 @@ const getGateUserReport = asyncHandler(async (req: Request, res: Response) => {
     request.input("limit", limitNum);
 
     const countRequest = pool.request();
-    countRequest.input("agencyId", agencyId);
+    if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
     if (fromDate) countRequest.input("fromDate", fromDate);
     if (toDate) countRequest.input("toDate", toDate);
     if (gate) countRequest.input("gate", gate);
@@ -1340,6 +1361,9 @@ const getComputerUserReport = asyncHandler(
         const pool = await poolPromise;
         const request = pool.request();
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const lgAgencyWhere = agencyCondition("lg.Agency_ID", effectiveAgencyId, { prefix: "WHERE" });
+
         let query = `
         SELECT 
             lg.[SrNo],
@@ -1361,7 +1385,7 @@ const getComputerUserReport = asyncHandler(
         FROM [Data_Login_Computer] lg
         INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
         LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-        WHERE lg.Agency_ID = @agencyId
+        ${lgAgencyWhere}
     `;
 
         let countQuery = `
@@ -1369,10 +1393,10 @@ const getComputerUserReport = asyncHandler(
         FROM [Data_Login_Computer] lg
         INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
         LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-        WHERE lg.Agency_ID = @agencyId
+        ${lgAgencyWhere}
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
 
         if (transactionType === "entry-only") {
             if (fromDate) {
@@ -1461,7 +1485,7 @@ const getComputerUserReport = asyncHandler(
         request.input("limit", limitNum);
 
         const countRequest = pool.request();
-        countRequest.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null) countRequest.input("agencyId", effectiveAgencyId);
         if (fromDate) countRequest.input("fromDate", fromDate);
         if (toDate) countRequest.input("toDate", toDate);
         if (computer) countRequest.input("computer", computer);
@@ -1515,8 +1539,12 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             endDate = `${yyyy}-${mm}-${dd} ${hh}:${min}:${ss}`;
         }
     }
+    const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+    const agencyClauseNoAlias = agencyCondition("Agency_ID", effectiveAgencyId, { prefix: "AND" });
+    const agencyClauseA = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
+
     const request = pool.request();
-    request.input("agencyId", agencyId);
+    if (effectiveAgencyId !== null) request.input("agencyId", effectiveAgencyId);
     request.input(
         "startDate",
         typeof startDate === "string" ? new Date(startDate) : startDate
@@ -1551,24 +1579,23 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
     const batchQuery = `
         -- 1. Today's stats
         SELECT 
-            (SELECT COUNT(*) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND Vehicle_No != '--' AND ${dateFilterEntryNoAlias}) as totalTransactions,
-            (SELECT ISNULL(SUM(Total_Amount), 0) FROM [Data_Transaction] WHERE Agency_ID = @agencyId AND Vehicle_No != '--' AND ${dateFilterExitNoAlias}) as totalRevenue;
+            (SELECT COUNT(*) FROM [Data_Transaction] WHERE 1 = 1${agencyClauseNoAlias} AND Vehicle_No != '--' AND ${dateFilterEntryNoAlias}) as totalTransactions,
+            (SELECT ISNULL(SUM(Total_Amount), 0) FROM [Data_Transaction] WHERE 1 = 1${agencyClauseNoAlias} AND Vehicle_No != '--' AND ${dateFilterExitNoAlias}) as totalRevenue;
 
         -- 2. Active gates count
         SELECT COUNT(*) as activeGates
         FROM [Master_Gate]
-        WHERE Agency_ID = @agencyId AND IsActive = 1;
+        WHERE 1 = 1${agencyClauseNoAlias} AND IsActive = 1;
 
         -- 3. Active computers count
         SELECT COUNT(*) as activeComputers
         FROM [Master_Computer]
-        WHERE Agency_ID = @agencyId AND IsActive = 1;
+        WHERE 1 = 1${agencyClauseNoAlias} AND IsActive = 1;
 
         -- Manual open transactions count
         SELECT COUNT(*) as manualOpen
         FROM [Data_Transaction]
-        WHERE 
-            Agency_ID = @agencyId 
+        WHERE 1 = 1${agencyClauseNoAlias}
             AND Transaction_Type = 'manual open' 
             AND ${dateFilterEntryNoAlias};
 
@@ -1577,7 +1604,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             CAST(Entry_Gate_DTM AS DATE) as date,
             COUNT(*) as transactions
         FROM [Data_Transaction]
-        WHERE Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseNoAlias}
         AND Vehicle_No != '--'
         AND ${weekFilterEntryNoAlias}
         GROUP BY CAST(Entry_Gate_DTM AS DATE);
@@ -1587,7 +1614,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             CAST(Exit_Gate_DTM AS DATE) as date,
             ISNULL(SUM(Total_Amount), 0) as revenue
         FROM [Data_Transaction]
-        WHERE Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseNoAlias}
         AND Vehicle_No != '--'
         AND ${weekFilterExitNoAlias}
         GROUP BY CAST(Exit_Gate_DTM AS DATE);
@@ -1602,7 +1629,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             a.[Total_Amount]
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseA}
         AND a.[Vehicle_No] != '--'
         ${recentFilter}
         ORDER BY a.Entry_Gate_DTM DESC;
@@ -1613,7 +1640,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             COUNT(*) as count
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseA}
         AND ${dateFilterEntry}
         GROUP BY b.[Vehicle_TYPE]
         ORDER BY count DESC;
@@ -1625,7 +1652,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             COUNT(*) as count
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Vehicle] b ON a.Vehicle_ID = b.Vehicle_ID AND a.Agency_ID = b.Agency_ID
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseA}
         AND ${weekFilterEntry}
         GROUP BY CAST(a.Entry_Gate_DTM AS DATE), b.[Vehicle_TYPE]
         ORDER BY date ASC;
@@ -1637,7 +1664,7 @@ const getDashboardStats = asyncHandler(async (req: Request, res: Response) => {
             COUNT(*) as transactions
         FROM [Data_Transaction] a
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
-        WHERE a.Agency_ID = @agencyId
+        WHERE 1 = 1${agencyClauseA}
         AND ${dateFilterExit}
         GROUP BY xg.[Gate_Name]
         ORDER BY collection DESC;
@@ -1800,13 +1827,16 @@ const getManualOpenReport = asyncHandler(
             countRequest.input(name, value);
         };
 
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyClause = agencyCondition("a.Agency_ID", effectiveAgencyId, { prefix: "AND" });
+
         let filterClause = `
-            WHERE a.Agency_ID = @agencyId
+            WHERE 1 = 1${agencyClause}
               AND a.Vehicle_No = '--'
               AND a.Transaction_Type = 'manual open'
         `;
 
-        addInput("agencyId", agencyId);
+        if (effectiveAgencyId !== null) addInput("agencyId", effectiveAgencyId);
 
         if (isEntry) {
             filterClause += ` AND a.Direction = 0 AND a.Exit_Gate_DTM IS NULL`;

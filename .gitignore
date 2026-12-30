@@ -6,14 +6,19 @@ frontend/node_modules/
 # Build outputs
 dist/
 frontend/dist/
+backend/dist/
 backend/out/
+backend/generated/
 *.exe
 !backend/public/assets/*.exe
 
 # Environment files
 .env
-.env.local
+.env.*
+!.env.example
 backend/.env
+backend/.env.*
+!backend/.env.example
 backend/.env copy
 
 # IDE files

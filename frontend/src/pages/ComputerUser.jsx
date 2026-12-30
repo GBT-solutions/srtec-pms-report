@@ -8,7 +8,7 @@ import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 
 const ComputerUser = () => {
-    const { user, rowsPerPageMap, setRowsPerPage } = useContext(Context);
+    const { user, rowsPerPageMap, setRowsPerPage, activeAgencyId, showAgencyColumn } = useContext(Context);
     const rowsPerPage = rowsPerPageMap["ComputerUser"] || 10;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -45,7 +45,7 @@ const ComputerUser = () => {
                 ...filters,
                 page: currentPage,
                 limit: rowsPerPage,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 fromDate: filters.entryFromDate?.toISOString(),
                 toDate: filters.entryToDate?.toISOString(),
                 computer: filters.computer,
@@ -66,13 +66,14 @@ const ComputerUser = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [filters, currentPage, user?.Agency_ID, sortConfig, rowsPerPage]);
+    }, [filters, currentPage, activeAgencyId, sortConfig, rowsPerPage]);
 
     useEffect(() => {
         fetchComputerUsers();
     }, [fetchComputerUsers]);
 
     const columns = [
+        ...(showAgencyColumn ? [{ key: "Agency_ID", header: "AGENCY ID" }] : []),
         { key: "SrNo", header: "SR.", isShortable: false },
         {
             key: "LogIn_DTM",
@@ -144,7 +145,7 @@ const ComputerUser = () => {
                 toDate: filters.entryToDate?.toISOString(),
                 computer: filters.computer,
                 operator: filters.operator,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),
@@ -172,7 +173,7 @@ const ComputerUser = () => {
                 toDate: filters.entryToDate?.toISOString(),
                 computer: filters.computer,
                 operator: filters.operator,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),

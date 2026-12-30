@@ -6,6 +6,7 @@ import path from "path";
 import { getBrowser } from "../utils/browser";
 import ApiErrorResponse from "../utils/ApiErrorResponse";
 import helperFunctions from "../utils/helperFunctions";
+import { resolveAgencyFilter } from "../utils/agencyScope";
 
 export const generateTransactionPdf = asyncHandler(
     async (req: Request, res: Response) => {
@@ -33,16 +34,16 @@ export const generateTransactionPdf = asyncHandler(
         const isExit = exitChecked === "true";
 
         const entryFromDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryFromDate as string
+            rawEntryFromDate as string,
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryToDate as string
+            rawEntryToDate as string,
         );
         const exitFromDate = helperFunctions.parseToLocalSQLDate(
-            rawExitFromDate as string
+            rawExitFromDate as string,
         );
         const exitToDate = helperFunctions.parseToLocalSQLDate(
-            rawExitToDate as string
+            rawExitToDate as string,
         );
 
         const visibleCols =
@@ -53,8 +54,11 @@ export const generateTransactionPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT 
                 Agency_Name, 
                 Agency_Address,
@@ -63,7 +67,18 @@ export const generateTransactionPdf = asyncHandler(
                 Agency_Website 
             FROM Master_Agency 
             WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
 
         const agency = agencyResult.recordset[0] || {};
 
@@ -93,10 +108,11 @@ export const generateTransactionPdf = asyncHandler(
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -199,7 +215,7 @@ export const generateTransactionPdf = asyncHandler(
                 nightAmount: 0,
                 taxAmount: 0,
                 totalAmount: 0,
-            }
+            },
         );
 
         // Determine filter names instead of IDs where possible (for a more complete implementation,
@@ -208,13 +224,13 @@ export const generateTransactionPdf = asyncHandler(
             fromDate:
                 entryFromDate || exitFromDate
                     ? helperFunctions.formatDateTime(
-                          (entryFromDate || exitFromDate) as any
+                          (entryFromDate || exitFromDate) as any,
                       )
                     : "ALL",
             toDate:
                 entryToDate || exitToDate
                     ? helperFunctions.formatDateTime(
-                          (entryToDate || exitToDate) as any
+                          (entryToDate || exitToDate) as any,
                       )
                     : "ALL",
             entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
@@ -249,7 +265,7 @@ export const generateTransactionPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/transactionReport.ejs"
+            "../templates/transactionReport.ejs",
         );
         let html: string;
         try {
@@ -296,7 +312,7 @@ export const generateTransactionPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Transaction_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Transaction_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -307,7 +323,7 @@ export const generateTransactionPdf = asyncHandler(
                 await page.close();
             }
         }
-    }
+    },
 );
 
 export const generateTransactionInfoPdf = asyncHandler(
@@ -336,16 +352,16 @@ export const generateTransactionInfoPdf = asyncHandler(
         const isExit = exitChecked === "true";
 
         const entryFromDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryFromDate as string
+            rawEntryFromDate as string,
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryToDate as string
+            rawEntryToDate as string,
         );
         const exitFromDate = helperFunctions.parseToLocalSQLDate(
-            rawExitFromDate as string
+            rawExitFromDate as string,
         );
         const exitToDate = helperFunctions.parseToLocalSQLDate(
-            rawExitToDate as string
+            rawExitToDate as string,
         );
 
         const visibleCols =
@@ -356,8 +372,11 @@ export const generateTransactionInfoPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT 
                 Agency_Name, 
                 Agency_Address,
@@ -366,7 +385,18 @@ export const generateTransactionInfoPdf = asyncHandler(
                 Agency_Website 
             FROM Master_Agency 
             WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
 
         const agency = agencyResult.recordset[0] || {};
 
@@ -394,10 +424,11 @@ export const generateTransactionInfoPdf = asyncHandler(
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -490,20 +521,20 @@ export const generateTransactionInfoPdf = asyncHandler(
             },
             {
                 totalAmount: 0,
-            }
+            },
         );
 
         const filters = {
             fromDate:
                 entryFromDate || exitFromDate
                     ? helperFunctions.formatDateTime(
-                          (entryFromDate || exitFromDate) as any
+                          (entryFromDate || exitFromDate) as any,
                       )
                     : "ALL",
             toDate:
                 entryToDate || exitToDate
                     ? helperFunctions.formatDateTime(
-                          (entryToDate || exitToDate) as any
+                          (entryToDate || exitToDate) as any,
                       )
                     : "ALL",
             entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
@@ -538,7 +569,7 @@ export const generateTransactionInfoPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/transactionInfoReport.ejs"
+            "../templates/transactionInfoReport.ejs",
         );
         let html: string;
         try {
@@ -585,7 +616,7 @@ export const generateTransactionInfoPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Transaction_Info_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Transaction_Info_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -596,7 +627,7 @@ export const generateTransactionInfoPdf = asyncHandler(
                 await page.close();
             }
         }
-    }
+    },
 );
 
 export const generateVehicleInfoPdf = asyncHandler(
@@ -625,16 +656,16 @@ export const generateVehicleInfoPdf = asyncHandler(
         const isExit = exitChecked === "true";
 
         const entryFromDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryFromDate as string
+            rawEntryFromDate as string,
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryToDate as string
+            rawEntryToDate as string,
         );
         const exitFromDate = helperFunctions.parseToLocalSQLDate(
-            rawExitFromDate as string
+            rawExitFromDate as string,
         );
         const exitToDate = helperFunctions.parseToLocalSQLDate(
-            rawExitToDate as string
+            rawExitToDate as string,
         );
 
         const visibleCols =
@@ -645,8 +676,11 @@ export const generateVehicleInfoPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT 
                 Agency_Name, 
                 Agency_Address,
@@ -655,7 +689,18 @@ export const generateVehicleInfoPdf = asyncHandler(
                 Agency_Website 
             FROM Master_Agency 
             WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
 
         const agency = agencyResult.recordset[0] || {};
 
@@ -683,13 +728,14 @@ export const generateVehicleInfoPdf = asyncHandler(
         LEFT JOIN [Master_Gate] xg ON a.Exit_Gate_ID = xg.Gate_ID AND a.Agency_ID = xg.Agency_ID
         LEFT JOIN [Master_User] u ON a.Entry_Gate_UID = u.User_ID AND a.Agency_ID = u.Agency_ID
         LEFT JOIN [Master_User_Type] ut ON u.User_Type = ut.User_Type
-        WHERE a.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
             AND a.Direction = 0
             AND a.Vehicle_No != '--'
             AND b.IsActive = 1
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -782,20 +828,20 @@ export const generateVehicleInfoPdf = asyncHandler(
             },
             {
                 totalAmount: 0,
-            }
+            },
         );
 
         const filters = {
             fromDate:
                 entryFromDate || exitFromDate
                     ? helperFunctions.formatDateTime(
-                          (entryFromDate || exitFromDate) as any
+                          (entryFromDate || exitFromDate) as any,
                       )
                     : "ALL",
             toDate:
                 entryToDate || exitToDate
                     ? helperFunctions.formatDateTime(
-                          (entryToDate || exitToDate) as any
+                          (entryToDate || exitToDate) as any,
                       )
                     : "ALL",
             entryGate: entryGate ? `Gate ${entryGate}` : "ALL",
@@ -830,7 +876,7 @@ export const generateVehicleInfoPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/vehicleInfoReport.ejs"
+            "../templates/vehicleInfoReport.ejs",
         );
         let html: string;
         try {
@@ -877,7 +923,7 @@ export const generateVehicleInfoPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Vehicle_Info_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Vehicle_Info_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -888,7 +934,7 @@ export const generateVehicleInfoPdf = asyncHandler(
                 await page.close();
             }
         }
-    }
+    },
 );
 
 export const generateGateWiseCollectionPdf = asyncHandler(
@@ -914,23 +960,26 @@ export const generateGateWiseCollectionPdf = asyncHandler(
         const isExit = exitChecked === "true";
 
         const entryFromDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryFromDate as string
+            rawEntryFromDate as string,
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryToDate as string
+            rawEntryToDate as string,
         );
         const exitFromDate = helperFunctions.parseToLocalSQLDate(
-            rawExitFromDate as string
+            rawExitFromDate as string,
         );
         const exitToDate = helperFunctions.parseToLocalSQLDate(
-            rawExitToDate as string
+            rawExitToDate as string,
         );
 
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT 
                 Agency_Name, 
                 Agency_Address,
@@ -939,18 +988,30 @@ export const generateGateWiseCollectionPdf = asyncHandler(
                 Agency_Website 
             FROM Master_Agency 
             WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
 
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Build Query for Transactions
         const request = pool.request();
         let filterClause = `
-        WHERE a.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
         AND a.Exit_Gate_DTM IS NOT NULL
     `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         if (isEntry && isExit) {
             if (entryFromDate) {
@@ -1065,7 +1126,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
                     day: "2-digit",
                     month: "short",
                     year: "numeric",
-                }
+                },
             );
             const itemGate = item.Exit_Gate_Name || "--";
             const itemOperator = item.Operator_Name || "--";
@@ -1281,7 +1342,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
             fromDate:
                 entryFromDate || exitFromDate
                     ? new Date(
-                          (entryFromDate || exitFromDate) as any
+                          (entryFromDate || exitFromDate) as any,
                       ).toLocaleString("en-GB", {
                           day: "2-digit",
                           month: "short",
@@ -1294,7 +1355,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
             toDate:
                 entryToDate || exitToDate
                     ? new Date(
-                          (entryToDate || exitToDate) as any
+                          (entryToDate || exitToDate) as any,
                       ).toLocaleString("en-GB", {
                           day: "2-digit",
                           month: "short",
@@ -1333,7 +1394,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
         // 4. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/gateWiseCollectionReport.ejs"
+            "../templates/gateWiseCollectionReport.ejs",
         );
         let html: string;
         try {
@@ -1377,7 +1438,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Gate_Wise_Collection_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Gate_Wise_Collection_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -1386,7 +1447,7 @@ export const generateGateWiseCollectionPdf = asyncHandler(
         } finally {
             if (page) await page.close();
         }
-    }
+    },
 );
 
 export const generateManualOpenPdf = asyncHandler(
@@ -1410,16 +1471,16 @@ export const generateManualOpenPdf = asyncHandler(
         const isExit = exitChecked === "true";
 
         const entryFromDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryFromDate as string
+            rawEntryFromDate as string,
         );
         const entryToDate = helperFunctions.parseToLocalSQLDate(
-            rawEntryToDate as string
+            rawEntryToDate as string,
         );
         const exitFromDate = helperFunctions.parseToLocalSQLDate(
-            rawExitFromDate as string
+            rawExitFromDate as string,
         );
         const exitToDate = helperFunctions.parseToLocalSQLDate(
-            rawExitToDate as string
+            rawExitToDate as string,
         );
 
         const visibleCols =
@@ -1430,8 +1491,11 @@ export const generateManualOpenPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT 
                 Agency_Name, 
                 Agency_Address,
@@ -1440,7 +1504,18 @@ export const generateManualOpenPdf = asyncHandler(
                 Agency_Website 
             FROM Master_Agency 
             WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
 
         const agency = agencyResult.recordset[0] || {};
 
@@ -1448,12 +1523,13 @@ export const generateManualOpenPdf = asyncHandler(
         const request = pool.request();
 
         let filterClause = `
-            WHERE a.Agency_ID = @agencyId
+            WHERE ${effectiveAgencyId !== null ? "a.Agency_ID = @agencyId" : "1 = 1"}
               AND a.Vehicle_No = '--'
               AND a.Transaction_Type = 'manual open'
         `;
 
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         if (isEntry) {
             filterClause += ` AND a.Direction = 0 AND a.Exit_Gate_DTM IS NULL`;
@@ -1584,7 +1660,7 @@ export const generateManualOpenPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/manualOpenReport.ejs"
+            "../templates/manualOpenReport.ejs",
         );
         let html: string;
         try {
@@ -1630,7 +1706,7 @@ export const generateManualOpenPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Manual_Open_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Manual_Open_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -1641,7 +1717,7 @@ export const generateManualOpenPdf = asyncHandler(
                 await page.close();
             }
         }
-    }
+    },
 );
 
 export const generateComputerUserPdf = asyncHandler(
@@ -1659,7 +1735,7 @@ export const generateComputerUserPdf = asyncHandler(
         } = req.query;
 
         const fromDate = helperFunctions.parseToLocalSQLDate(
-            rawFromDate as string
+            rawFromDate as string,
         );
         const toDate = helperFunctions.parseToLocalSQLDate(rawToDate as string);
 
@@ -1670,16 +1746,31 @@ export const generateComputerUserPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Transactions Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         let query = `
         SELECT 
@@ -1701,7 +1792,7 @@ export const generateComputerUserPdf = asyncHandler(
         FROM [Data_Login_Computer] lg
         INNER JOIN [Master_Computer] mc ON lg.Computer_ID = mc.Computer_ID AND lg.Agency_ID = mc.Agency_ID
         LEFT JOIN [Master_User] u ON lg.User_ID = u.User_ID AND lg.Agency_ID = u.Agency_ID
-        WHERE lg.Agency_ID = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "lg.Agency_ID = @agencyId" : "1 = 1"}
         `;
 
         if (transactionType === "entry-only") {
@@ -1798,7 +1889,7 @@ export const generateComputerUserPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/computerUserReport.ejs"
+            "../templates/computerUserReport.ejs",
         );
         let html: string;
         try {
@@ -1844,7 +1935,7 @@ export const generateComputerUserPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Computer_User_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -1853,7 +1944,7 @@ export const generateComputerUserPdf = asyncHandler(
         } finally {
             if (page) await page.close();
         }
-    }
+    },
 );
 
 export const generateComputerStatusPdf = asyncHandler(
@@ -1872,16 +1963,31 @@ export const generateComputerStatusPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         let query = `
         SELECT 
@@ -1901,7 +2007,7 @@ export const generateComputerStatusPdf = asyncHandler(
         INNER JOIN [Master_Computer] mc ON ds.[Computer_SN] = mc.[Computer_SN]
         INNER JOIN [Master_User] mu ON ds.[User_ID] = mu.[User_ID]
         INNER JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE ds.[Agency_ID] = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "ds.[Agency_ID] = @agencyId" : "1 = 1"}
         AND mu.[Agency_ID] = @agencyId
         `;
 
@@ -1940,7 +2046,7 @@ export const generateComputerStatusPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/computerStatusReport.ejs"
+            "../templates/computerStatusReport.ejs",
         );
         let html: string;
         try {
@@ -1985,7 +2091,7 @@ export const generateComputerStatusPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Computer_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -1994,7 +2100,7 @@ export const generateComputerStatusPdf = asyncHandler(
         } finally {
             if (page) await page.close();
         }
-    }
+    },
 );
 
 export const generateGateStatusPdf = asyncHandler(
@@ -2013,16 +2119,31 @@ export const generateGateStatusPdf = asyncHandler(
         const pool = await poolPromise;
 
         // 1. Fetch Agency Details
-        const agencyResult = await pool.request().input("agencyId", agencyId)
-            .query(`
+        const effectiveAgencyId = resolveAgencyFilter(req.user, agencyId);
+        const agencyResult =
+            effectiveAgencyId !== null
+                ? await pool.request().input("agencyId", effectiveAgencyId)
+                      .query(`
             SELECT Agency_Name, Agency_Address, Agency_Phone_No, Agency_Email, Agency_Website 
             FROM Master_Agency WHERE Agency_ID = @agencyId
-        `);
+        `)
+                : {
+                      recordset: [
+                          {
+                              Agency_Name: "All Agencies",
+                              Agency_Address: "",
+                              Agency_Phone_No: "",
+                              Agency_Email: "",
+                              Agency_Website: "",
+                          },
+                      ],
+                  };
         const agency = agencyResult.recordset[0] || {};
 
         // 2. Fetch Data
         const request = pool.request();
-        request.input("agencyId", agencyId);
+        if (effectiveAgencyId !== null)
+            request.input("agencyId", effectiveAgencyId);
 
         let query = `
         SELECT 
@@ -2048,7 +2169,7 @@ export const generateGateStatusPdf = asyncHandler(
         LEFT JOIN [Data_Status_Gate] dsg ON dsg.[Gate_ID] = mg.[Gate_ID]
         LEFT JOIN [Master_User] mu ON dsg.[User_ID] = mu.[User_ID] AND mu.[Agency_ID] = mg.[Agency_ID]
         LEFT JOIN [Master_User_Type] mut ON mu.[User_Type] = mut.[User_Type]
-        WHERE mg.[Agency_ID] = @agencyId
+        WHERE ${effectiveAgencyId !== null ? "mg.[Agency_ID] = @agencyId" : "1 = 1"}
         `;
 
         const sortableColumns: { [key: string]: string } = {
@@ -2088,7 +2209,7 @@ export const generateGateStatusPdf = asyncHandler(
         // 3. Render EJS Template
         const templatePath = path.join(
             __dirname,
-            "../templates/gateStatusReport.ejs"
+            "../templates/gateStatusReport.ejs",
         );
         let html: string;
         try {
@@ -2133,7 +2254,7 @@ export const generateGateStatusPdf = asyncHandler(
             res.setHeader("Content-Type", "application/pdf");
             res.setHeader(
                 "Content-Disposition",
-                `attachment; filename=Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`
+                `attachment; filename=Gate_Status_Report_${helperFunctions.getcurrentTimeStamp()}.pdf`,
             );
             res.send(Buffer.from(pdfBuffer));
         } catch (error) {
@@ -2142,5 +2263,5 @@ export const generateGateStatusPdf = asyncHandler(
         } finally {
             if (page) await page.close();
         }
-    }
+    },
 );

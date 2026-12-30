@@ -1,0 +1,221 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma-sqlserver"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Data_Login_Computer {
+  SrNo                 BigInt   @id @default(autoincrement())
+  Session_ID           BigInt
+  LogIn_DTM            DateTime @db.DateTime
+  LogOut_DTM           DateTime @db.DateTime
+  Agency_ID            Int      @db.TinyInt
+  User_ID              Int      @db.SmallInt
+  Computer_ID          Int      @db.SmallInt
+  Computer_App_Version Decimal  @db.Decimal(4, 2)
+}
+
+model Data_Login_Gate {
+  SrNo             BigInt   @id @default(autoincrement())
+  LogIn_DTM        DateTime @db.DateTime
+  LogOut_DTM       DateTime @db.DateTime
+  Agency_ID        Int      @db.TinyInt
+  User_ID          Int      @db.SmallInt
+  Gate_ID          Int      @db.SmallInt
+  Gate_App_Version Decimal  @db.Decimal(4, 2)
+  Gate_Direction   Int      @db.TinyInt
+  Pending_Count    Int
+  Battery          Int      @db.TinyInt
+  Network          Int      @db.TinyInt
+}
+
+model Data_Status_Computer {
+  SrNo                 BigInt   @default(autoincrement())
+  Status_DTM           DateTime @db.DateTime
+  Agency_ID            Int      @db.TinyInt
+  User_ID              Int      @db.SmallInt
+  Computer_SN          String   @db.VarChar(36)
+  Computer_App_Version Decimal  @db.Decimal(4, 2)
+
+  @@id([Agency_ID, Computer_SN], map: "PK_Data_Status_Control_Room")
+}
+
+model Data_Status_Gate {
+  SrNo             BigInt   @default(autoincrement())
+  Status_DTM       DateTime @db.DateTime
+  Agency_ID        Int      @db.TinyInt
+  User_ID          Int      @db.SmallInt
+  Gate_ID          Int      @db.SmallInt
+  Gate_App_Version Decimal  @db.Decimal(4, 2)
+  Gate_Direction   Int      @db.TinyInt
+  Pending_Count    Int
+  Battery          Int      @db.TinyInt
+  Network          Int      @db.TinyInt
+
+  @@id([Agency_ID, Gate_ID], map: "PK_Data_Status_Validator_1")
+}
+
+model Data_Transaction {
+  SrNo             BigInt    @default(autoincrement())
+  SQL_DTM          DateTime  @db.DateTime
+  Agency_ID        Int       @db.TinyInt
+  Transaction_ID   String    @id(map: "PK_Data_Transaction") @db.VarChar(14)
+  Direction        Boolean
+  Vehicle_ID       Int       @db.SmallInt
+  Vehicle_No       String?   @db.VarChar(13)
+  Mobile_No        String?   @db.VarChar(10)
+  Transporter_Name String?   @db.VarChar(20)
+  Remark           String?   @db.VarChar(20)
+  Card_SN          String?   @db.VarChar(8)
+  Entry_Gate_ID    Int       @db.SmallInt
+  Entry_Gate_UID   Int       @db.SmallInt
+  Entry_Gate_DTM   DateTime  @db.DateTime
+  Exit_Gate_ID     Int?      @db.SmallInt
+  Exit_Gate_UID    Int?      @db.SmallInt
+  Exit_Gate_DTM    DateTime? @db.DateTime
+  Parking_Time     Int
+  Parking_Amount   Decimal   @db.Decimal(7, 2)
+  Night_Count      Int       @db.SmallInt
+  Night_Amount     Decimal   @db.Decimal(7, 2)
+  C_GST_Amount     Decimal   @db.Decimal(7, 2)
+  S_GST_Amount     Decimal   @db.Decimal(7, 2)
+  Round_Off        Decimal   @db.Decimal(2, 2)
+  Total_Amount     Decimal   @db.Decimal(8, 2)
+  Transaction_Type String?   @db.VarChar(20)
+  Remarks          String?   @db.VarChar(200)
+}
+
+model Error_Log {
+  SrNo      BigInt   @id @default(autoincrement())
+  SQL_DTM   DateTime @db.DateTime
+  SQL_Query String?  @db.NVarChar(Max)
+}
+
+model Master_Agency {
+  SrNo                  BigInt   @default(autoincrement())
+  SQL_MUID              Int      @db.SmallInt
+  SQL_MDTM              DateTime @db.DateTime
+  Agency_ID             Int      @id(map: "PK_Master_Agency_New") @default(1, map: "DF_Master_Agency_New_Agency_ID") @db.TinyInt
+  Agency_Name           String   @db.VarChar(50)
+  License_Key           String   @db.UniqueIdentifier
+  License_Validity      DateTime @db.Date
+  Desktop_App_Version   Decimal  @db.Decimal(4, 2)
+  V3_App_Version        Decimal  @db.Decimal(4, 2)
+  Registration_Date     DateTime @db.Date
+  Working_Mode          Boolean
+  Offline_Data_Limit    Int      @db.SmallInt
+  GPRS_IP_Address       String?  @db.VarChar(15)
+  GPRS_Port             Int?
+  GPRS_APN              String?  @db.VarChar(25)
+  Ticket_Type           Int      @db.TinyInt
+  Entry_Print           Boolean
+  Search_Bit            Boolean
+  Vehicle_No_Format_Bit Boolean
+  Agency_Address        String   @db.VarChar(150)
+  Agency_Phone_No       String   @db.VarChar(25)
+  Agency_Fax_No         String?  @db.VarChar(25)
+  Agency_Email          String   @db.VarChar(40)
+  Agency_Website        String?  @db.VarChar(40)
+  SMTP_Email            String   @db.VarChar(40)
+  SMTP_Password         String   @db.VarChar(25)
+  SMTP_Host             String   @db.VarChar(25)
+  SMTP_Port             Int
+  CIN_No                String?  @db.VarChar(25)
+  PAN_No                String?  @db.VarChar(10)
+  GST_No                String?  @db.VarChar(15)
+  C_GST                 Decimal  @db.Decimal(4, 2)
+  S_GST                 Decimal  @db.Decimal(4, 2)
+  Receipt_Header_1      String?  @db.VarChar(23)
+  Receipt_Header_2      String?  @db.VarChar(23)
+  Receipt_Header_3      String?  @db.VarChar(46)
+  Receipt_Header_4      String?  @db.VarChar(46)
+  Receipt_Footer_1      String?  @db.VarChar(23)
+  Receipt_Footer_2      String?  @db.VarChar(23)
+  Receipt_Footer_3      String?  @db.VarChar(46)
+  Receipt_Footer_4      String?  @db.VarChar(46)
+  IsActive              Boolean
+}
+
+model Master_Computer {
+  SrNo          BigInt   @default(autoincrement())
+  SQL_MUID      Int      @db.SmallInt
+  SQL_MDTM      DateTime @db.DateTime
+  Agency_ID     Int      @db.TinyInt
+  Computer_ID   Int      @id(map: "PK_Master_Computer") @db.SmallInt
+  Computer_Code String   @db.VarChar(7)
+  Computer_SN   String   @db.VarChar(36)
+  IsActive      Boolean
+}
+
+model Master_Gate {
+  SrNo           BigInt   @default(autoincrement())
+  SQL_MUID       Int      @db.SmallInt
+  SQL_MDTM       DateTime @db.DateTime
+  Agency_ID      Int      @db.TinyInt
+  Gate_ID        Int      @id(map: "PK_Master_Lane") @db.SmallInt
+  Gate_Code      String   @db.VarChar(3)
+  Gate_Name      String   @db.VarChar(25)
+  Gate_SN        String   @db.VarChar(15)
+  Gate_Direction Int      @db.TinyInt
+  IsActive       Boolean
+}
+
+model Master_User {
+  SrNo                BigInt   @default(autoincrement())
+  SQL_MUID            Int      @db.SmallInt
+  SQL_MDTM            DateTime @db.DateTime
+  Agency_ID           Int      @db.TinyInt
+  User_ID             Int      @id(map: "PK_Master_User") @db.SmallInt
+  User_Type           Int      @db.TinyInt
+  User_Name           String   @db.VarChar(25)
+  User_LoginID        String   @db.VarChar(10)
+  User_Password       String   @db.VarChar(10)
+  User_Address        String?  @db.VarChar(100)
+  User_Mobile_No      String?  @db.VarChar(10)
+  User_ID_Proof_No    String?  @db.VarChar(25)
+  User_DoB            DateTime @db.Date
+  User_Joining_Date   DateTime @db.Date
+  User_Image          Bytes?   @db.Image
+  User_ID_Proof_Image Bytes?   @db.Image
+  IsActive            Boolean
+}
+
+model Master_User_Type {
+  SrNo        BigInt   @default(autoincrement())
+  SQL_DTM     DateTime @db.DateTime
+  User_Type   Int      @id(map: "PK_Master_User_Type") @db.TinyInt
+  User_Rights String   @db.VarChar(25)
+  IsActive    Boolean
+}
+
+model Master_Vehicle {
+  SrNo                 BigInt   @default(autoincrement())
+  SQL_MUID             Int      @db.SmallInt
+  SQL_MDTM             DateTime @db.DateTime
+  Agency_ID            Int      @db.TinyInt
+  Vehicle_ID           Int      @id(map: "PK_Master_Vehicle") @db.SmallInt
+  Vehicle_Code         String   @db.VarChar(3)
+  Vehicle_Type         String   @db.VarChar(25)
+  Vehicle_Icon         Bytes?   @db.Image
+  Vehicle_Order_Index  Int      @db.TinyInt
+  Vehicle_Number_Ask   Boolean
+  Mobile_No_Ask        Boolean
+  Transporter_Name_Ask Boolean
+  Remark_Ask           Boolean
+  Free_Time            Int      @db.TinyInt
+  First_Slot_Time      Int      @db.SmallInt
+  First_Slot_Charge    Int      @db.SmallInt
+  Second_Slot_Time     Int      @db.SmallInt
+  Second_Slot_Charge   Int      @db.SmallInt
+  Topup_Bit            Boolean
+  Topup_Time           Int      @db.SmallInt
+  Topup_Charge         Int      @db.SmallInt
+  Night_Bit            Boolean
+  Night_Time           DateTime @db.Time
+  Night_Charge         Int      @db.SmallInt
+  IsActive             Boolean
+}

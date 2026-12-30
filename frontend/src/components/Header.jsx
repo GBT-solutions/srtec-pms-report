@@ -1,9 +1,25 @@
 import { useContext } from "react";
-import { User, Menu, Sun, Moon } from "lucide-react";
+import { User, Menu, Sun, Moon, Building2 } from "lucide-react";
 import { Context } from "../utils/Context";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "./ui/select";
 
 const Header = ({ isSidebarExpanded, setIsSidebarExpanded }) => {
-    const { user, agency, darkMode, setDarkMode } = useContext(Context);
+    const {
+        user,
+        agency,
+        agencies,
+        isSuperAdmin,
+        selectedAgencyId,
+        setSelectedAgencyId,
+        darkMode,
+        setDarkMode,
+    } = useContext(Context);
     return (
         <header className="h-16 border-b border-border bg-background/80 backdrop-blur-md top-0 z-10 flex items-center justify-between px-4 sm:px-6 transition-all duration-300 relative">
             <div className="flex items-center gap-4">
@@ -16,9 +32,35 @@ const Header = ({ isSidebarExpanded, setIsSidebarExpanded }) => {
             </div>
 
             <div className="absolute left-1/2 -translate-x-1/2 hidden md:block">
-                <h1 className="text-xl font-black tracking-widest bg-clip-text text-transparent bg-linear-to-r from-primary/80 to-indigo-600 uppercase drop-shadow-sm">
-                    {agency?.Agency_Name}
-                </h1>
+                {isSuperAdmin ? (
+                    <div className="flex items-center gap-2">
+                        <Building2 size={16} className="text-primary shrink-0" />
+                        <Select
+                            value={String(selectedAgencyId)}
+                            onValueChange={(val) => setSelectedAgencyId(val)}
+                        >
+                            <SelectTrigger className="w-[260px] h-9 rounded-xl bg-card border-border font-semibold text-sm">
+                                <SelectValue placeholder="All Agencies" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="all">All Agencies</SelectItem>
+                                {agencies.map((a) => (
+                                    <SelectItem
+                                        key={a.Agency_ID}
+                                        value={String(a.Agency_ID)}
+                                    >
+                                        {a.Agency_Name}
+                                        {!a.IsActive ? " (Inactive)" : ""}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                ) : (
+                    <h1 className="text-xl font-black tracking-widest bg-clip-text text-transparent bg-linear-to-r from-primary/80 to-indigo-600 uppercase drop-shadow-sm">
+                        {agency?.Agency_Name}
+                    </h1>
+                )}
             </div>
 
             <div className="flex items-center gap-3">

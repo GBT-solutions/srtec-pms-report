@@ -8,7 +8,7 @@ import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 
 const GateUser = () => {
-    const { user, rowsPerPageMap, setRowsPerPage } = useContext(Context);
+    const { user, rowsPerPageMap, setRowsPerPage, activeAgencyId, showAgencyColumn } = useContext(Context);
     const rowsPerPage = rowsPerPageMap["GateUser"] || 10;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -50,7 +50,7 @@ const GateUser = () => {
                 ...filters,
                 page: currentPage,
                 limit: rowsPerPage,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 fromDate: filters.entryFromDate?.toISOString(),
                 toDate: filters.entryToDate?.toISOString(),
                 gate: filters.gate,
@@ -71,13 +71,14 @@ const GateUser = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [filters, currentPage, user?.Agency_ID, sortConfig, rowsPerPage]);
+    }, [filters, currentPage, activeAgencyId, sortConfig, rowsPerPage]);
 
     useEffect(() => {
         fetchGateUsers();
     }, [fetchGateUsers]);
 
     const columns = [
+        ...(showAgencyColumn ? [{ key: "Agency_ID", header: "AGENCY ID" }] : []),
         { key: "SrNo", header: "SR.", isShortable: false },
         {
             key: "LogIn_DTM",

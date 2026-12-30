@@ -1,8 +1,10 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useMemo } from "react";
 import axios from "axios";
 import apiService from "./apiService";
 
 const Context = createContext();
+
+const SUPERADMIN_USER_TYPE = 7;
 
 const ContextProvider = ({ children }) => {
     const [loading, setLoading] = useState(true);
@@ -12,6 +14,10 @@ const ContextProvider = ({ children }) => {
     const [users, setUsers] = useState([]);
     const [vehicles, setVehicles] = useState([]);
     const [agency, setAgency] = useState({});
+    const [agencies, setAgencies] = useState([]);
+    const [selectedAgencyId, setSelectedAgencyIdState] = useState(() => {
+        return localStorage.getItem("selectedAgencyId") || "all";
+    });
     const [rowsPerPageMap, setRowsPerPageMap] = useState(() => {
         const saved = localStorage.getItem("rowsPerPageMap");
         return saved ? JSON.parse(saved) : {};
@@ -34,6 +40,53 @@ const ContextProvider = ({ children }) => {
         localStorage.setItem("darkMode", JSON.stringify(darkMode));
     }, [darkMode]);
 
+    const isSuperAdmin = Number(user?.User_Type) === SUPERADMIN_USER_TYPE;
+
+    const setSelectedAgencyId = (value) => {
+        const nextValue = value === null || value === undefined || value === "" ? "all" : String(value);
+        setSelectedAgencyIdState(nextValue);
+        localStorage.setItem("selectedAgencyId", nextValue);
+    };
+
+    const activeAgencyId = isSuperAdmin
+        ? selectedAgencyId
+        : user?.Agency_ID || 1;
+
+    const showAgencyColumn = isSuperAdmin && selectedAgencyId === "all";
+
+    const filteredGates = useMemo(() => {
+        if (!isSuperAdmin || selectedAgencyId === "all") return gates;
+        return gates.filter((g) => String(g.Agency_ID) === String(selectedAgencyId));
+    }, [gates, isSuperAdmin, selectedAgencyId]);
+
+    const filteredComputers = useMemo(() => {
+        if (!isSuperAdmin || selectedAgencyId === "all") return computers;
+        return computers.filter((c) => String(c.Agency_ID) === String(selectedAgencyId));
+    }, [computers, isSuperAdmin, selectedAgencyId]);
+
+    const filteredUsers = useMemo(() => {
+        if (!isSuperAdmin || selectedAgencyId === "all") return users;
+        return users.filter((u) => String(u.Agency_ID) === String(selectedAgencyId));
+    }, [users, isSuperAdmin, selectedAgencyId]);
+
+    const filteredVehicles = useMemo(() => {
+        if (!isSuperAdmin || selectedAgencyId === "all") return vehicles;
+        return vehicles.filter((v) => String(v.Agency_ID) === String(selectedAgencyId));
+    }, [vehicles, isSuperAdmin, selectedAgencyId]);
+
+    const activeAgency = useMemo(() => {
+        if (!isSuperAdmin) return agency;
+        if (selectedAgencyId === "all") {
+            return { Agency_ID: "all", Agency_Name: "All Agencies" };
+        }
+        return (
+            agencies.find((a) => String(a.Agency_ID) === String(selectedAgencyId)) || {
+                Agency_ID: selectedAgencyId,
+                Agency_Name: "Agency",
+            }
+        );
+    }, [isSuperAdmin, agency, agencies, selectedAgencyId]);
+
     const setRowsPerPage = (pageKey, value) => {
         const newMap = { ...rowsPerPageMap, [pageKey]: value };
         setRowsPerPageMap(newMap);
@@ -47,17 +100,19 @@ const ContextProvider = ({ children }) => {
                 const vehicles = data.vehicles.sort(
                     (a, b) => a.Vehicle_Order_Index - b.Vehicle_Order_Index
                 );
-                setGates(data.gates);
-                setComputers(data.computers);
-                setUsers(data.users);
+                setGates(data.gates || []);
+                setComputers(data.computers || []);
+                setUsers(data.users || []);
                 setVehicles(vehicles);
                 setAgency(data.agency);
+                setAgencies(data.agencies || []);
 
                 delete data.gates;
                 delete data.computers;
                 delete data.users;
                 delete data.vehicles;
                 delete data.agency;
+                delete data.agencies;
 
                 setUser(data);
             } else {
@@ -107,16 +162,23 @@ const ContextProvider = ({ children }) => {
         setLoading,
         user,
         setUser,
-        gates,
+        isSuperAdmin,
+        gates: filteredGates,
         setGates,
-        computers,
+        computers: filteredComputers,
         setComputers,
-        users,
+        users: filteredUsers,
         setUsers,
-        vehicles,
+        vehicles: filteredVehicles,
         setVehicles,
-        agency,
+        agency: activeAgency,
         setAgency,
+        agencies,
+        setAgencies,
+        selectedAgencyId,
+        setSelectedAgencyId,
+        activeAgencyId,
+        showAgencyColumn,
         rowsPerPageMap,
         setRowsPerPage,
         machineID,

@@ -3,13 +3,14 @@ import TransactionFilter from "../components/TransactionFilter";
 import apiService from "../utils/apiService";
 import { Context } from "../utils/Context";
 import toaster from "../utils/toaster";
+import { formatDateMMM } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 import { format } from "date-fns";
 import { Printer } from "lucide-react";
 import { Button } from "../components/ui/button";
 
 const GateWiseSummary = () => {
-    const { user } = useContext(Context);
+    const { user, activeAgencyId } = useContext(Context);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const initialFilters = {
@@ -43,7 +44,7 @@ const GateWiseSummary = () => {
         try {
             const params = {
                 ...filters,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 entryChecked: filters.paymentType === "manual open" ? true : filters.entryChecked,
                 exitChecked: filters.paymentType === "manual open" ? false : filters.exitChecked,
                 entryFromDate: filters.entryFromDate?.toISOString(),
@@ -65,7 +66,7 @@ const GateWiseSummary = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [filters, user?.Agency_ID, currentPage]);
+    }, [filters, activeAgencyId, currentPage]);
 
     const handlePrint = () => {
         console.log("printing");
@@ -205,7 +206,7 @@ const GateWiseSummary = () => {
         };
 
         data.forEach((item, index) => {
-            const itemDate = format(new Date(item.Exit_Gate_DTM), "dd MMM yyyy");
+            const itemDate = formatDateMMM(item.Exit_Gate_DTM);
             const itemGate = item.Exit_Gate_Name || "--";
             const itemOperator = item.Operator_Name || "--";
             const itemVehicleType = item.Vehicle_TYPE || "--";

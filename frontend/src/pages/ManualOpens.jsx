@@ -8,7 +8,7 @@ import { formatTimestamp } from "../utils/helperFunctions";
 import { Spinner } from "../components/ui/spinner";
 
 const ManualOpens = () => {
-    const { user, rowsPerPageMap, setRowsPerPage } = useContext(Context);
+    const { user, rowsPerPageMap, setRowsPerPage, activeAgencyId, showAgencyColumn } = useContext(Context);
     const rowsPerPage = rowsPerPageMap["ManualOpens"] || 10;
 
     const today = new Date();
@@ -59,7 +59,7 @@ const ManualOpens = () => {
                 exitToDate: filters.exitToDate?.toISOString(),
                 page: currentPage,
                 limit: rowsPerPage,
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
             };
@@ -77,13 +77,14 @@ const ManualOpens = () => {
         } finally {
             setLoading((prev) => ({ ...prev, table: false }));
         }
-    }, [filters, currentPage, user?.Agency_ID, sortConfig, rowsPerPage]);
+    }, [filters, currentPage, activeAgencyId, sortConfig, rowsPerPage]);
 
     useEffect(() => {
         fetchTransactions();
     }, [fetchTransactions]);
 
     const columns = [
+        ...(showAgencyColumn ? [{ key: "Agency_ID", header: "AGENCY ID" }] : []),
         { key: "SrNo", header: "SR.", isShortable: false },
         { key: "Transaction_ID", header: "TICKIT NO.", isShortable: false },
         {
@@ -159,7 +160,7 @@ const ManualOpens = () => {
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
                 exitToDate: filters.exitToDate?.toISOString(),
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),
@@ -191,7 +192,7 @@ const ManualOpens = () => {
                 entryToDate: filters.entryToDate?.toISOString(),
                 exitFromDate: filters.exitFromDate?.toISOString(),
                 exitToDate: filters.exitToDate?.toISOString(),
-                agencyId: user?.Agency_ID || 1,
+                agencyId: activeAgencyId,
                 sortBy: sortConfig.key,
                 sortOrder: sortConfig.direction,
                 visibleColumns: visibleColumns.join(","),

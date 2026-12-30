@@ -70,6 +70,7 @@ app.use(express.static(path.join(__dirname, "../public")));
 // Routes
 app.use("/api/v1/users", require("./routes/users.routes"));
 app.use("/api/v1/reports", require("./routes/report.routes"));
+app.use("/api/v1/registration", require("./routes/registration.routes"));
 app.use("/api/v1/pdf", require("./routes/pdf.routes"));
 app.use("/api/v1/excel", require("./routes/excel.routes"));
 

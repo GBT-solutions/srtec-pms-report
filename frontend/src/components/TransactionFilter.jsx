@@ -54,14 +54,16 @@ const TransactionFilter = ({
     };
 
     const handleTimeChange = (field, timeData) => {
-        const { hour, minutes, ampm } = timeData;
-        let h = parseInt(hour);
-        if (ampm === "PM" && h < 12) h += 12;
-        if (ampm === "AM" && h === 12) h = 0;
+        const { hour, minutes, ampm, type } = timeData || {};
+        const period = (ampm || type || "").toUpperCase();
+        let h = parseInt(hour, 10);
+        if (isNaN(h)) return;
+        if (period === "PM" && h < 12) h += 12;
+        if (period === "AM" && h === 12) h = 0;
 
         const newDate = new Date(value[field] || new Date());
         newDate.setHours(h);
-        newDate.setMinutes(parseInt(minutes));
+        newDate.setMinutes(parseInt(minutes, 10) || 0);
         handleInputChange(field, newDate);
     };
 
